@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Action Chunking and Reward-Guided Flow Matching · Project 3</title>
+<meta content="Undergraduate Project 3: MSE and flow-matching action-chunk policies for PushT, plus a reward-weighted fine-tuning study." name="description"/>
+<style>
+:root{--ink:#222b35;--muted:#5f6973;--accent:#264f7b;--border:#cfd6de}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.62 Georgia,"Times New Roman",serif}
+a{color:#205b89;text-decoration:underline;text-underline-offset:2px}
+.container{max-width:960px;padding:0 34px;margin:auto}
+.hero{background:#fff;color:var(--ink);padding:56px 0 23px;border-bottom:2px solid #42566b}
+.eyebrow{font:700 12px/1.3 Arial,sans-serif;letter-spacing:.065em;color:#5a6570;margin-bottom:13px}
+.hero h1{font:700 35px/1.18 Georgia,"Times New Roman",serif;letter-spacing:0;margin:0 0 17px;color:#1c2630;max-width:760px}
+.byline{margin:4px 0 9px;font-size:15px;color:#2e3945}
+.subtitle{font-size:14px;font-style:italic;color:#55616c;margin:0 0 6px}
+.nav{background:#fff;border-bottom:1px solid #d9dfe5;position:static}
+.nav .container{display:flex;gap:18px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.nav a{font:13px/1.3 Arial,sans-serif;color:#45596b;text-decoration:none}
+main{padding:16px 0 54px}
+section{margin:0;padding:27px 0 21px;background:none;border:0;box-shadow:none;border-radius:0;border-bottom:1px solid #e4e8ec}
+section:last-child{border-bottom:0}
+h2{font:700 24px/1.25 Georgia,"Times New Roman",serif;letter-spacing:0;color:#202b37;margin:0 0 13px}
+h3{font:700 18px/1.35 Georgia,"Times New Roman",serif;margin:25px 0 9px;color:#263645}
+h4{font:700 15px/1.35 Georgia,"Times New Roman",serif;margin:6px 0;color:#2b3845}
+p{margin:8px 0 14px}.lead{font-size:15px;color:#303e4a;max-width:100%}
+.table-caption{font:600 12px/1.35 Arial,sans-serif;margin:14px 0 6px;color:#465261}
+.table-wrap{overflow-x:auto;border:0;border-radius:0}
+table{width:100%;border-collapse:collapse;font:13px/1.4 Arial,sans-serif}
+th{background:#f3f5f7;color:#2d3945;text-align:left;font-weight:700;letter-spacing:0;text-transform:none;font-size:13px}
+th,td{padding:8px 9px;border:1px solid #d2d8de;vertical-align:top}tbody tr:nth-child(even){background:#fff}
+.summary-table{max-width:720px}.summary-table th:first-child{width:55%}
+.note{border-left:2px solid #69798a;background:#f8f9fa;padding:11px 14px;border-radius:0;margin:15px 0;color:#35424d}
+.warning{border-left-color:#97835f;background:#fcfbf8}
+.figure{border:0;background:none;text-align:center;border-radius:0;margin:18px 0 21px;padding:0}
+.figure img{display:block;width:auto;max-width:100%;height:auto;margin:auto}
+.figure figcaption{font:12px/1.5 Arial,sans-serif;text-align:left;color:#58636c;margin:9px 0 0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:12px 0}
+.insight{border:1px solid #dce2e8;border-radius:0;background:#fff;padding:12px 14px}
+.insight h4{margin:0 0 6px}.insight p{font-size:14px;margin:4px 0}
+.good,.miss{border-top:1px solid #dce2e8}
+.pill{border:1px solid #b7c5d1;background:white;color:#33495d;padding:2px 7px;font-size:11px;border-radius:3px}
+.eq{border:1px solid #d8dee5;background:#f7f8fa;color:#263746;border-radius:0;padding:13px 16px;font:14px/1.7 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.eq .eqside{color:#446b86}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.bad-text{color:#8a422e;font-weight:700}.correct-text{color:#2b6048;font-weight:650}
+.top5{min-width:340px;font-size:12px;line-height:1.6}
+.prediction-table{min-width:950px}.prediction-table .top5{min-width:390px}.prediction-table td,.prediction-table th{padding:6px}
+.figure-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.figure-row figure{padding:5px;margin:0;border:1px solid #d9e0e6;border-radius:0}
+.figure-row img{width:100%;height:auto}.figure-row figcaption{font:12px/1.4 Arial,sans-serif;text-align:center;color:#5b6570;margin-top:6px}
+.score-row{display:grid;grid-template-columns:235px 1fr 70px;align-items:center;gap:10px;margin:12px 0;font-family:Arial,sans-serif;font-size:13px}
+.bartrack{height:11px;background:#edf0f2;border-radius:0;overflow:hidden}.barfill,.barfill.muted,.barfill.low{height:100%;background:#627d96;border-radius:0}
+.score-row .mono{font-weight:600}.footnotes{color:#606b76;font-size:12px}.references p{font-size:12px;margin:6px 0}
+.col-hdr{font:700 11px/1.5 Arial,sans-serif;letter-spacing:0;text-transform:none;color:#586776;margin-bottom:5px}
+@media(max-width:760px){.container{padding:0 18px}.hero{padding:32px 0 19px}.hero h1{font-size:30px}.two-col,.figure-row{grid-template-columns:1fr}.score-row{grid-template-columns:1fr 1fr 62px}.nav .container{gap:12px}section{padding:25px 0 16px}}
+@page{size:A4;margin:16mm 15mm;@bottom-right{content:"Page " counter(page);font:9px Arial,sans-serif;color:#68737e}}
+@media print{
+ .screen-only{display:none}
+ .figure img{max-height:235px}
+ html{scroll-behavior:auto}
+ body{background:white;font-size:12.6px;line-height:1.48}
+ .nav{display:none}
+ .container{max-width:100%;padding:0}
+ .hero{padding:1px 0 13px;border-bottom:1px solid #515d68}
+ .eyebrow{font-size:9px;margin-bottom:6px}
+ .hero h1{font-size:23px;line-height:1.15;margin:0 0 7px}
+ .byline,.subtitle{font-size:10px;margin:3px 0}
+ main{padding:0}
+ section{padding:12px 0 12px;border-bottom:1px solid #e5e8ea;break-inside:auto}
+ h2{font-size:17px;margin:0 0 9px;break-after:avoid}
+ h3{font-size:13px;margin:13px 0 6px;break-after:avoid}
+ h4{font-size:10.5px;break-after:avoid}
+ p{margin:5px 0 8px;orphans:3;widows:3}
+ .lead{font-size:12.6px}
+ table{font-size:10px}th{font-size:10px}td,th{padding:5px 6px}
+ .table-caption{font-size:9px;margin:7px 0 5px}
+ .summary-table{max-width:100%}
+ .two-col{gap:9px;margin:7px 0}
+ .insight{padding:8px 9px;break-inside:avoid}.insight p{font-size:11px}
+ .figure{padding:0;margin:8px 0 11px;break-inside:avoid}
+ .figure img{max-height:215px;object-fit:contain}
+ .figure figcaption{font-size:8.5px;margin:4px 0 0}
+ .figure-row{gap:5px;margin:8px 0}
+ .figure-row figure{padding:3px;break-inside:avoid}
+ .figure-row img{max-height:126px;object-fit:contain}
+ .figure-row figcaption{font-size:8px}
+ .note{padding:6px 9px;margin:8px 0;break-inside:avoid}
+ .eq{padding:8px 9px;font-size:10px}
+ .score-row{margin:6px 0;font-size:9px}.score-row .mono{font-size:9px}
+ .table-wrap{overflow:visible}
+ .prediction-table{min-width:0;width:100%;table-layout:fixed}
+ .prediction-table .top5{min-width:0}
+ .prediction-table td,.prediction-table th{padding:5px 3px;font-size:9px;word-break:break-word}
+ .prediction-table .mono{font-size:8.3px}.prediction-table .top5{font-size:8.8px}
+ .prediction-table th:nth-child(1){width:14%}.prediction-table th:nth-child(2){width:14%}
+ .prediction-table th:nth-child(3){width:17%}.prediction-table th:nth-child(4){width:8%}
+ .prediction-table th:nth-child(5){width:47%}
+ thead{display:table-header-group}tr{break-inside:avoid}
+ .footnotes,.references p{font-size:8.5px}
+ a{color:#264f7b}
+ 
+}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+
+.print-only{display:none}
+.gif-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.gif-row.three{grid-template-columns:1fr 1fr 1fr}
+.gif-row figure{margin:0;border:1px solid #d9e0e6;padding:6px;text-align:center}
+.gif-row img{width:100%;max-width:300px;height:auto}
+.gif-row figcaption{font:12px/1.4 Arial,sans-serif;color:#5b6570;margin-top:6px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+ul.tight{margin:6px 0 12px 20px;padding:0}ul.tight li{margin:3px 0}
+@media print{.screen-only,.gif-row.screen-only{display:none !important}.print-only{display:block}.table-caption{break-after:avoid}.table-wrap{break-inside:avoid}.figure.tall img{max-height:560px}.figure.mid img{max-height:300px}ul.tight li{margin:1px 0}}
+</style></head><body>
+
+<header class="hero"><div class="container"><div class="eyebrow">Multimodal Models · PROJECT 3 · UNDERGRADUATE REPORT</div>
+<h1>Action Chunking and Reward-Guided Flow Matching on PushT</h1>
+<p class="byline">Abdul Wahab Ahmed · University of Mississippi · December 4, 2026</p>
+<p class="subtitle">Teaching a simulated pusher to slide a T-shaped block onto a target by copying human demonstrations, first with plain regression, then with flow matching, and then trying to improve it with its own experience</p></div></header>
+<nav class="nav"><div class="container"><a href="#intro">Introduction</a><a href="#setup">Setup</a><a href="#part1">Part 1: MSE policy</a><a href="#part2">Part 2: Flow policy</a><a href="#part3">Part 3: Reward weighting</a><a href="#conclusion">Conclusion</a></div></nav>
+<main class="container">
+
+<section id="intro"><h2>1. Introduction</h2>
+<p class="lead">In PushT, a round pusher has to shove a gray T-shaped block until it covers a green T painted on the table. The pusher can only poke the block from one point, so it has to plan several pushes to get both the position and the angle right. I trained two policies that copy 206 human demonstrations: a plain network trained with squared error (Part 1) and a conditional flow-matching model that turns random noise into a plan (Part 2). Both predict the next <strong>8 moves at once</strong> (an action chunk). In Part 3, which is the graduate extension and optional for undergraduates, I let the flow policy play 50 games on its own and fine-tuned it so that moves from its better games count more. I then checked whether that weighting helped compared with a fair control.</p>
+<div class="gif-row screen-only"><figure><img alt="MSE policy, test layout 1001: R_e = 0.00" src="assets/p2cmp_seed1001_mse.gif"/><figcaption>MSE policy, test layout 1001: R_e = 0.00</figcaption></figure><figure><img alt="Flow policy, same layout: R_e = 1.00" src="assets/p2cmp_seed1001_flow.gif"/><figcaption>Flow policy, same layout: R_e = 1.00</figcaption></figure></div>
+<div class="table-caption">Table 1. Main results on the same 30 test layouts (reset seeds 1000–1029). Score = mean ± standard deviation of each episode's best reward.</div>
+<div class="table-wrap"><table class="summary-table" style="max-width:100%"><thead><tr><th>Policy</th><th>Score</th><th>Successes</th><th>Rollout time (30 episodes)</th><th>Training time</th></tr></thead><tbody>
+<tr><td class="">Part 1: MSE policy</td><td class="num">0.459 ± 0.367</td><td class="num">0/30</td><td class="num">1.2 s</td><td class="num">38 s</td></tr><tr><td class="">Part 2: flow policy (= A in Part 3)</td><td class="num">0.731 ± 0.329</td><td class="num">3/30</td><td class="num">1.5 s</td><td class="num">42 s</td></tr><tr><td class="">Part 3 B: fine-tuned, equal weights</td><td class="num">0.714 ± 0.302</td><td class="num">2/30</td><td class="num">1.5 s</td><td class="num">0.2 s (fine-tuning)</td></tr><tr><td class="">Part 3 C: fine-tuned, reward weights</td><td class="num">0.686 ± 0.341</td><td class="num">4/30</td><td class="num">1.5 s</td><td class="num">0.2 s (fine-tuning)</td></tr>
+</tbody></table></div>
+<p>The short version: the flow policy scored higher on average than the MSE policy (0.731 vs 0.459), succeeded more often (3/30 vs 0/30) and failed badly far less often. Most of the MSE policy's bad episodes came from the pusher getting stuck in one spot. In Part 3, fine-tuning did not help: both fine-tuned versions ended slightly below the original, and giving better games more weight (C) came out a little <strong>below</strong> equal weights (B) for all three fine-tuning seeds, though never by more than noise.</p></section>
+
+<section id="setup"><h2>2. Setup (shared by all parts)</h2>
+<p><strong>Starter code.</strong> I built on the UC Berkeley CS 185/285 (Spring 2026) Assignment 1 starter code. I reused its dataset download and zarr loader, its normalizer class, and its "predict a chunk, execute it, query again" rollout loop. I wrote the two policies, the training loop, the evaluation on chosen seed lists, all of Part 3, and the plots myself. I also changed the starter in two places: it fits the normalizer on all data and splits nothing, while I split by whole episodes and fit the normalizer on training episodes only. I also removed Weights &amp; Biases and log everything to local files.</p>
+<div class="two-col"><div class="insight"><div class="col-hdr">What the policy sees and does</div><h4>5 numbers in, 8 × 2 numbers out</h4><p><strong>Observation:</strong> pusher x and y, T x and y, T angle. <strong>Action:</strong> a target point (x, y) on the 512 × 512 table. The simulator pulls the pusher toward it, so it is not a force. <strong>Chunk:</strong> 8 actions. The robot executes all 8 in order and then looks again. If the episode ends in the middle of a chunk, the rest of the chunk is thrown away.</p></div>
+<div class="insight"><div class="col-hdr">Data and evaluation</div><h4>Split by episode, judge in the simulator</h4><p>165 training and 41 validation demonstrations (80/20, split seed 0). Normalization statistics come from the training episodes only and are reused everywhere. Predicted actions are converted back to pixels and clipped to [0, 512]. Reset seeds: validation 0–19 (choosing checkpoints), test 1000–1029 (reporting only), Part 3 collection 2000–2024.</p></div></div>
+<div class="eq"><div><span class="eqside">Score:</span> R_e = max over t of r_e,t &nbsp;(best reward in the episode, r = clip(coverage / 0.95, 0, 1)); &nbsp;Score = mean of R_e over episodes</div>
+<div><span class="eqside">Success:</span> info["is_success"] became true (coverage &gt; 95%), which also ends the episode</div>
+<div><span class="eqside">Part 1 loss:</span> (1 / 2K) · ‖ f_θ(o) − A ‖²</div>
+<div><span class="eqside">Part 2 loss:</span> (1 / 2K) · ‖ v_θ(o, A_τ, τ) − (A − ε) ‖², &nbsp;A_τ = (1 − τ)·ε + τ·A, &nbsp;ε ~ N(0, I), τ ~ U[0, 1]</div>
+<div><span class="eqside">Sampling:</span> Z_(n+1) = Z_n + (1/N) · v_θ(o, Z_n, n/N), &nbsp;Z_0 ~ N(0, I), &nbsp;N = 10</div></div>
+<p><strong>Models and training.</strong> Both policies are MLPs with 3 hidden layers of 256 units and ReLU: 5 → 16 outputs for MSE (137,232 parameters) and 22 → 16 for flow (141,584 parameters). Both use the same budget: Adam, batch 128, learning rate 3·10⁻⁴ with cosine decay to 3·10⁻⁶, 100,000 updates, training seed 0. Every 10,000 updates I saved a checkpoint and played the 20 validation layouts, and I kept the checkpoint with the best validation score. Before the final runs I did short pilot runs. With the suggested width of 128 and 60,000 updates, both policies stayed around 0.3–0.5 on the validation layouts, and the flow loss was still going down, so I switched to width 256, 100,000 updates and a cosine learning-rate decay. Those pilot runs also printed test scores, but I did not choose any setting from them; every choice was made from validation results.</p>
+<p class="footnotes">Device: Apple Silicon MacBook Air (macOS 27.2.1, 10 CPU cores), CPU only, 1 PyTorch thread per notebook. Python 3.13.18; PyTorch 2.15.0; NumPy 2.5.5; Gymnasium 1.4.0; gym-pusht 0.1.8. Measured notebook run times (including all training, evaluation and rendering): Part 1 1.2 min, Part 2 1.1 min, Part 3 0.4 min. The flow policy's noise is seeded too: test episodes use policy seed 100000 + reset seed, so every flow-based condition sees the same noise on the same layout. Standard deviations are sample standard deviations over episodes.</p></section>
+
+<section id="part1"><h2>3. Part 1: Action chunking with direct MSE regression</h2>
+<h3>Task 1. The demonstrations</h3>
+<div class="table-caption">Table 2. Dataset after the episode-level split (K = 8)</div>
+<div class="table-wrap"><table style="max-width:720px"><thead><tr><th></th><th>Training</th><th>Validation</th></tr></thead><tbody>
+<tr><td class="">Episodes</td><td class="num">165</td><td class="num">41</td></tr>
+<tr><td class="">Time steps</td><td class="num">20,684</td><td class="num">4,966</td></tr>
+<tr><td class="">Valid chunks (inside one episode)</td><td class="num">19,529</td><td class="num">4,679</td></tr>
+<tr><td class="">Observation tensor</td><td class="num">19529 × 5</td><td class="num">4679 × 5</td></tr>
+<tr><td class="">Action-chunk tensor</td><td class="num">19529 × 8 × 2</td><td class="num">4679 × 8 × 2</td></tr>
+</tbody></table></div>
+<p>Episodes are 49–246 steps long (mean 124.5). An episode of length L gives L − 7 chunks, and I checked that the chunk counts match that exactly, so no chunk crosses into the next episode.</p>
+<figure class="figure "><img alt="A demonstration: pusher path from right to left, T moved from bottom right onto the green target" src="assets/p1_demo.png"/><figcaption><strong>Figure 1.</strong> (a) One validation demonstration: the T's start pose (gray), its final pose (dashed), the green target, and the pusher's path (light → dark blue over time). The T ends almost exactly on the target. (b) The first three chunks: dots are the commanded action targets and crosses are where the pusher actually was. The pusher trails slightly behind its targets.</figcaption></figure>
+<p><strong>What one action means.</strong> An action like (233, 71) means "move the pusher toward the point x = 233, y = 71". The simulator moves the pusher there with a spring-like controller, which is why the pusher lags its targets in Figure 1(b). The T only moves when the pusher touches it. <strong>Why a chunk must not cross an episode boundary:</strong> the next demonstration starts from a completely new random layout. A window that crosses the boundary would pair the end of one game with moves from a different game, and the policy would learn a jump that never happens in reality.</p>
+
+<h3>Task 2. Training the MSE policy</h3>
+<figure class="figure mid"><img alt="Left: training loss keeps falling while validation loss is flat then slowly rises. Right: validation rollout score per checkpoint" src="assets/p1_training.png"/><figcaption><strong>Figure 2.</strong> (a) Training and validation MSE in normalized units. (b) Validation rollout score at each checkpoint. The chosen checkpoint (step 70,000) had the best validation score, 0.732.</figcaption></figure>
+<p>The training loss keeps dropping, but the validation loss bottoms out early (about 0.093) and then creeps up to 0.113, so the network starts to memorize the training demos. Even so, the rollout score kept improving well after the validation loss stopped improving. This is the first sign that imitation loss and task performance are different things.</p>
+<p><strong>Why squared error goes toward the average.</strong> Imagine the T in the middle of the table, and suppose the human sometimes walked around its left side and sometimes around its right side to push it. Both plans are fine. For that observation, the single chunk that makes the squared error smallest is the <em>average</em> of the two plans, which goes straight through the middle. That is what "tends toward the conditional mean" means: the network cannot output two answers, so it outputs the one answer that is least wrong on average, even if no human ever did it. Whether that matters in practice has to be checked in the simulator.</p>
+
+<h3>Task 3. Evaluating the MSE policy in the simulator</h3>
+<p>On the 30 test layouts the MSE policy scored <strong>0.459 ± 0.367</strong> with <strong>0/30 successes</strong>. Playing all 30 episodes (9,000 simulator steps) took 1.2 s. The large standard deviation shows how uneven the results are: 8 episodes reached R_e above 0.85, 11 stayed below 0.25, and 11 were in between (see Figure 5 in Part 2).</p>
+<figure class="figure print-only tall"><img alt="Film strips of the best and worst MSE test episodes" src="assets/p1_rollouts.png"/><figcaption><strong>Figure 3.</strong> Best (layout 1020, R_e = 0.99) and worst (layout 1001, R_e = 0.00) MSE test episodes. The red cross is the current action target.</figcaption></figure>
+<div class="gif-row screen-only"><figure><img alt="MSE best: layout 1020, R_e = 0.99" src="assets/p1_best_seed1020.gif"/><figcaption>MSE best: layout 1020, R_e = 0.99</figcaption></figure><figure><img alt="MSE worst: layout 1001, R_e = 0.00" src="assets/p1_worst_seed1001.gif"/><figcaption>MSE worst: layout 1001, R_e = 0.00</figcaption></figure></div>
+<p><strong>What the failures look like.</strong> In the bad episodes, the pusher moves the T a little (or not at all) and then <strong>stops making progress</strong>: it hovers in one small spot until the 300-step limit. The worst episode above shows this. The pusher stops between the T and the target and never touches the T again. To count this, I call an episode <em>stalled</em> if it did not succeed and the pusher stayed inside a 30-pixel circle for its last 100 steps. <strong>12 of the 30</strong> MSE test episodes stalled, including 9 of the 11 episodes below 0.25, and in every one of them the T did not move at all during those last 100 steps. One stalled episode still scored well (above 0.85) because the pusher froze only after getting the T close to the target.</p>
+<p>My explanation is the averaging problem plus the fact that the MSE policy is deterministic. Near the T there are often several reasonable ways to continue (around the left, around the right, back off and re-approach), and their average can be a chunk that hardly moves. Once the pusher is in such a spot, it sees almost the same observation again, predicts the same chunk again, and is stuck for good. When the MSE policy does commit to a route it can do well (8 episodes above 0.85, such as layout 1020 at 0.99), so MSE regression is not hopeless; it fails in a specific way.</p>
+<p><strong>Low loss vs. high task performance.</strong> The loss is measured on states taken from the human demos. In the simulator, the policy creates its own states, and small mistakes lead to positions the demos rarely show. Those mistakes then add up over about 37 chunk queries. The score also needs the T to reach a precise pose, so a chunk that is "close" in squared error can still push the T the wrong way. Figure 2 shows this directly: checkpoints with nearly the same validation loss had very different rollout scores.</p></section>
+
+<section id="part2"><h2>4. Part 2: Action chunking with conditional flow matching</h2>
+<h3>Task 1. Building flow-matching examples</h3>
+<p>For each normalized expert chunk A, I draw noise ε of the same shape (8 × 2) and a time τ in [0, 1]. The training input is the mix A_τ = (1 − τ)ε + τA, and the target is the direction u = A − ε. My shape check in <code>part_2.ipynb</code> confirmed that:</p>
+<ul class="tight"><li>τ = 0 gives exactly the noise, τ = 1 gives exactly the expert chunk, and τ = 0.5 gives the midpoint;</li>
+<li>a finite-difference derivative of A_τ with respect to τ equals A − ε;</li>
+<li>the network input is [5 observation + 16 noisy chunk + 1 time] = 22 numbers, and the output is 16 numbers reshaped to 8 × 2, the same shape as the target;</li>
+<li>the sampling function only takes the observation (and a random generator), so the clean chunk can never leak in at sampling time.</li></ul>
+
+<h3>Task 2. Training the velocity model</h3>
+<figure class="figure mid"><img alt="Flow-matching training and validation loss decreasing together; validation rollout score per checkpoint" src="assets/p2_training.png"/><figcaption><strong>Figure 4.</strong> (a) Training and validation flow-matching loss. (b) Validation rollout score per checkpoint. The chosen checkpoint is step 90,000 (validation score 0.762). It is saved unchanged and used as condition A in Part 3.</figcaption></figure>
+<p>I used the same architecture size, optimizer, batch size, number of updates and checkpoint rule as in Part 1. Training took 42 s (MSE: 38 s). Unlike the MSE policy, the flow model's validation loss kept going down together with the training loss (final 0.233). Its loss stays far above zero because the target A − ε contains random noise that no model can predict, the same effect as in Project 2. So the two losses (about 0.09 for MSE vs 0.23 for flow) measure different things and <strong>cannot be compared</strong> as policy quality. Part 1 predicts the action coordinates themselves, while Part 2 predicts a velocity in chunk space.</p>
+
+<h3>Task 3. Generating chunks and comparing with Part 1</h3>
+<p>At every policy query, the flow policy draws fresh noise, takes <strong>10 Euler steps</strong> with the observation held fixed, and then executes the resulting 8 actions. Those 10 steps are computations inside the network; the pusher does not move during them. That is why the query costs about 12× as much as an MSE query, although it is still under a millisecond.</p>
+<div class="table-caption">Table 3. Part 1 vs. Part 2 on the same 30 test layouts</div>
+<div class="table-wrap"><table><thead><tr><th>Policy</th><th>Score (mean ± std)</th><th>Successes</th><th>Episodes with R_e &gt; 0.85</th><th>Episodes with R_e &lt; 0.25</th><th>Stalled episodes</th><th>Time per chunk query</th><th>Rollout time (30 eps)</th><th>Training time</th></tr></thead><tbody>
+<tr><td class="">MSE (Part 1)</td><td class="num">0.459 ± 0.367</td><td class="num">0/30</td><td class="num">8</td><td class="num">11</td><td class="num">12</td><td class="num">0.02 ms</td><td class="num">1.2 s</td><td class="num">38 s</td></tr>
+<tr><td class="">Flow, N = 10 (Part 2)</td><td class="num">0.731 ± 0.329</td><td class="num">3/30</td><td class="num">18</td><td class="num">5</td><td class="num">0</td><td class="num">0.23 ms</td><td class="num">1.5 s</td><td class="num">42 s</td></tr>
+</tbody></table></div>
+<figure class="figure mid"><img alt="Bar chart of R_e for each of the 30 test layouts for MSE and flow" src="assets/p2_compare_episodes.png"/><figcaption><strong>Figure 5.</strong> Best reward per test layout for both policies (same layouts, same order).</figcaption></figure>
+<p>The flow policy is better on average and more consistent. It did better than MSE by more than 0.05 on 19 layouts and worse on 5, and it had far fewer complete failures (5 vs 11 episodes below 0.25). It also stalled much less often (0 vs 12 episodes). Because every chunk starts from fresh noise, the flow policy does not repeat the exact same chunk from the same spot, which probably helps it get unstuck. Successes were rare for both policies: the flow policy reached the official threshold on 3/30 test episodes and MSE on 0/30. Another 13 flow episodes ended with R_e between 0.90 and 1.00, meaning the T covered roughly 85–95% of the target but never crossed 95%. The last few percent need very precise pushes, and 95% is a strict bar. With only 30 layouts and a handful of successes, I don't read much into the success numbers.</p>
+<figure class="figure "><img alt="Twelve sampled flow chunks spreading around both sides of the T, one MSE chunk, and the human chunk" src="assets/p2_samples.png"/><figcaption><strong>Figure 6.</strong> One validation observation held fixed. Orange: 12 chunks sampled from the flow policy with different noise. Blue: the single MSE chunk. Dashed black: what the human actually did. The dots mark each chunk's last action.</figcaption></figure>
+<p><strong>Variability.</strong> From the same observation, the flow samples go to clearly different places: most head right toward the T, fanned out at different heights and lengths, and one goes up and around the left side of the target instead. The MSE policy can only ever give one chunk; here it goes the same way as the human's but stops short of it. I picked this observation as the one with the largest sample spread out of 200 random validation observations, to show the effect clearly, so it is not typical. Here the samples' last actions are on average 75 pixels from their mean; the median over all 200 observations is 24 pixels. Variability by itself is not automatically good either, since some of these samples are probably worse plans than others. What matters is that the flow policy can commit to one option instead of averaging them, which fits how differently the two policies failed.</p>
+<div class="table-caption">Table 4. Effect of the number of Euler steps N (validation layouts 0–19, not the test set)</div>
+<div class="table-wrap"><table style="max-width:560px"><thead><tr><th>N</th><th>Validation score</th><th>Std</th><th>Rollout time (20 eps)</th></tr></thead><tbody><tr><td class="num">1</td><td class="num">0.537</td><td class="num">0.343</td><td class="num">0.8 s</td></tr><tr><td class="num">2</td><td class="num">0.592</td><td class="num">0.423</td><td class="num">0.8 s</td></tr><tr><td class="num">5</td><td class="num">0.728</td><td class="num">0.349</td><td class="num">0.9 s</td></tr><tr><td class="num">10</td><td class="num">0.762</td><td class="num">0.316</td><td class="num">1.0 s</td></tr><tr><td class="num">20</td><td class="num">0.741</td><td class="num">0.330</td><td class="num">1.1 s</td></tr></tbody></table></div>
+<p>With 1 or 2 steps the generated chunks are blurry and the score drops a lot. Going from 10 to 20 steps changed the validation score only slightly (0.762 → 0.741), so N = 10 is a reasonable choice, and I kept it for Part 3 as required.</p>
+<figure class="figure print-only tall"><img alt="Film strips comparing MSE and flow on the same test layouts" src="assets/p2_rollouts.png"/><figcaption><strong>Figure 7.</strong> MSE (upper row of each pair) and flow (lower row) on the same test layouts: the flow policy's best and worst layouts and the MSE policy's best and worst. The same reset seed gives the same starting layout.</figcaption></figure>
+<div class="gif-row screen-only"><figure><img alt="MSE, layout 1027: R_e = 0.89" src="assets/p2cmp_seed1027_mse.gif"/><figcaption>MSE, layout 1027: R_e = 0.89</figcaption></figure><figure><img alt="Flow, layout 1027: R_e = 1.00" src="assets/p2cmp_seed1027_flow.gif"/><figcaption>Flow, layout 1027: R_e = 1.00</figcaption></figure></div><div class="gif-row screen-only"><figure><img alt="MSE, layout 1028: R_e = 0.00" src="assets/p2cmp_seed1028_mse.gif"/><figcaption>MSE, layout 1028: R_e = 0.00</figcaption></figure><figure><img alt="Flow, layout 1028: R_e = 0.00" src="assets/p2cmp_seed1028_flow.gif"/><figcaption>Flow, layout 1028: R_e = 0.00</figcaption></figure></div><div class="gif-row screen-only"><figure><img alt="MSE, layout 1020: R_e = 0.99" src="assets/p2cmp_seed1020_mse.gif"/><figcaption>MSE, layout 1020: R_e = 0.99</figcaption></figure><figure><img alt="Flow, layout 1020: R_e = 0.51" src="assets/p2cmp_seed1020_flow.gif"/><figcaption>Flow, layout 1020: R_e = 0.51</figcaption></figure></div>
+<p>The comparison rollouts show how differently the two policies behave. On layout 1001, MSE stops between the T and the target and hovers there for the rest of the episode. On the same layout, the flow policy walks around the T, pushes it up and to the left, and then brings it down onto the target (R_e = 1.00). On layout 1027 (the flow policy's best), both get the T onto the target, but the flow policy finishes at about step 200, while MSE reaches 0.89 and then hovers next to it. Layout 1020 is the opposite case: MSE pushes the T onto the target almost perfectly (0.99), while the flow policy gets it close at the wrong angle and then pushes it off (0.51). On layout 1028 both fail: MSE pushes the T up and to the right and then hovers beside it, and the flow policy pushes it toward the upper-right corner and never gets it back to the target. Neither policy is better on every layout, which is why I compare them over all 30.</p></section>
+
+<section id="part3"><h2>5. Part 3: Reward-guided fine-tuning (controlled study)</h2>
+<p><strong>Question:</strong> can the flow policy improve if its better-scoring experience gets more weight during training? I compared three versions of the same Part 2 checkpoint: <strong>A</strong> (unchanged), <strong>B</strong> (fine-tuned on the policy's own games with equal weights) and <strong>C</strong> (the same games, but better games get larger weights). B is the control. C − A mixes up "more training on new data" with "weighting", while C − B isolates the effect of the weighting.</p>
+<h3>Task 1. Collecting rollouts and their scores</h3>
+<p>The feedback comes straight from the simulator: every step returns a reward (coverage of the target divided by 0.95, clipped to [0, 1]), and the episode's score is the best reward it reached. No human labels or learned reward model are involved. I ran the unchanged Part 2 policy on 25 new layouts (reset seeds 2000–2024) with two different noise seeds each, without rendering. At every query I saved the starting observation and the 8 actions that were actually executed (in pixels, after clipping), plus the episode ID and both seeds.</p>
+<div class="table-caption">Table 5. The fixed collection dataset</div>
+<div class="table-wrap"><table style="max-width:720px"><tbody>
+<tr><td class="">Episodes</td><td class="num">50</td></tr>
+<tr><td class="">Retained complete chunks (M)</td><td class="num">1,744</td></tr>
+<tr><td class="">Incomplete final chunks dropped (their rewards still count in R_e)</td><td class="num">48</td></tr>
+<tr><td class="">Environment steps</td><td class="num">14,141</td></tr>
+<tr><td class="">Collection time</td><td class="num">2.5 s</td></tr>
+<tr><td class="">Episode score: mean ± std</td><td class="num">0.715 ± 0.341</td></tr>
+<tr><td class="">Episode score: min / median / max</td><td class="num">0.000 / 0.888 / 1.000</td></tr>
+<tr><td class="">Successful episodes / episodes that hit the 300-step limit</td><td class="num">6 / 44</td></tr>
+</tbody></table></div>
+<figure class="figure mid"><img alt="Histogram of collected episode scores, and pairs of scores for the same layout with two noise seeds" src="assets/p3_collection.png"/><figcaption><strong>Figure 8.</strong> (a) Scores of the 50 collected episodes. (b) The two episodes played on each collection layout, which differ only in the policy's noise seed.</figcaption></figure>
+<p>The scores are skewed high: most episodes cover a good part of the target, but 8 of the 50 scored below 0.2. Figure 8(b) surprised me: the same starting layout can give very different scores depending only on the noise. The two episodes on a layout differed by 0.17 on average, and on layout 2003 one scored 0.89 and the other 0.00. So a large part of an episode's score is luck, not just the layout or the policy.</p>
+<p><strong>Tracing one saved example.</strong> The notebook prints one saved pair from the best collected episode: its 5-number observation, its 8 executed actions in pixels, and its episode ID with both seeds. It then checks that the score attached to the chunk equals the maximum of that episode's reward list. Every chunk from that episode carries the same score, which is the coarse credit assignment the assignment warns about: a high-scoring episode can still contain bad pushes, and they get rewarded too. Longer episodes also contribute more chunks. Here 44 of 50 episodes ran the full 300 steps, so this effect is small, but the 6 successful episodes ended early and contribute fewer chunks, even though they are the best ones.</p>
+
+<h3>Task 2. Fine-tuning with positive reward-based weights</h3>
+<p>For each retained chunk j, u_j = min(exp(2·R_e(j)), 5), and w_j = u_j / mean(u). The weights are computed once and kept fixed, they are always positive, and their mean is exactly 1 (checked: 1.000). B uses w_j = 1. Both branches minimize 0.5 × (weighted loss on collected chunks) + 0.5 × (ordinary flow-matching loss on training demos). The demo term is recomputed with the current network at every update. I used 300 updates, learning rate 10⁻⁴, 64 collected + 64 demo chunks per update, a fresh Adam optimizer per branch, and <strong>identical</strong> minibatches, noise and τ in B and C (they come from the same seeded generator). The weight multiplies each chunk's own error before averaging. Nothing is backpropagated through the simulator or the rewards.</p>
+<figure class="figure mid"><img alt="Normalized weight vs. episode score: rises until about 0.8 then flat" src="assets/p3_weights.png"/><figcaption><strong>Figure 9.</strong> The weights used in C, sorted by episode score. Above a score of ln(5)/2 ≈ 0.80, the cap of 5 is reached and every chunk gets the same weight.</figcaption></figure>
+<p><strong>Important detail: the cap is hit a lot.</strong> Because so many collected episodes scored above 0.80, <strong>1,078 of 1,744 chunks (62%)</strong> sit at the cap with the same weight (1.26). The weighting mainly <em>down-weights</em> the few weak episodes, to a minimum of 0.25. In the end, chunks from the better half of episodes make up 47% of the data and get 59% of the weight. So C is a fairly gentle version of B, and there was a real but small weighting signal.</p>
+<figure class="figure mid"><img alt="Fine-tuning loss terms and held-out demo loss for B and C" src="assets/p3_finetune.png"/><figcaption><strong>Figure 10.</strong> (a) The two loss terms during fine-tuning (seed 0). (b) Flow-matching loss on the held-out validation demonstrations. It barely moves, so 300 small updates do not wreck what the policy learned from the demos.</figcaption></figure>
+<p>Each fine-tuning run took about 0.2 s. The B and C curves are almost on top of each other, which makes sense since they see the same batches and their weights are similar.</p>
+
+<h3>Task 3. Comparing A, B and C</h3>
+<div class="table-caption">Table 6. Test results (layouts 1000–1029, same noise seed per layout in every condition; fine-tuning seed 0)</div>
+<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Extra training</th><th>Score (mean ± std)</th><th>Successes</th><th>Stalled</th><th>Validation score (0–19)</th></tr></thead><tbody>
+<tr><td class="">A: original Part 2</td><td class="">none</td><td class="num">0.731 ± 0.329</td><td class="num">3/30</td><td class="num">0</td><td class="num">0.762</td></tr>
+<tr><td class="">B: equal weights</td><td class="">50 own episodes + demo replay, 300 updates</td><td class="num">0.714 ± 0.302</td><td class="num">2/30</td><td class="num">0</td><td class="num">0.771</td></tr>
+<tr><td class="">C: reward weights</td><td class="">same data, replay and budget; w from scores</td><td class="num">0.686 ± 0.341</td><td class="num">4/30</td><td class="num">0</td><td class="num">0.746</td></tr>
+</tbody></table></div>
+<ul class="tight"><li><strong>C − B (effect of the weighting):</strong> -0.027 (95% interval -0.131 to +0.067), which is not distinguishable from zero (the interval includes zero). C was better than B on 9 layouts and worse on 12 (by more than 0.02).</li>
+<li><strong>C − A (weighting + new data + extra training):</strong> -0.045 (95% interval -0.161 to +0.073), which is not distinguishable from zero (the interval includes zero).</li>
+<li><strong>B − A (new data + extra training, no weighting):</strong> -0.018 (95% interval -0.159 to +0.127), which is not distinguishable from zero (the interval includes zero).</li>
+<li>The intervals come from bootstrapping the 30 paired per-layout differences. Success rates: A 3/30, B 2/30, C 4/30.</li>
+<li><strong>Costs:</strong> collection 2.5 s (14,141 simulator steps, shared by B and C); fine-tuning about 0.2 s per branch.</li></ul>
+<figure class="figure mid"><img alt="Per-episode test scores for A, B, C, and per-layout differences C minus B and C minus A" src="assets/p3_compare.png"/><figcaption><strong>Figure 11.</strong> (a) Every test episode as a dot, with mean ± std. (b) Change in R_e on each layout. The same layout and the same noise seed are used in every condition, so these are paired differences.</figcaption></figure>
+<div class="table-caption">Table 7. Repeating the fine-tuning with different seeds (same collected data, same test set)</div>
+<div class="table-wrap"><table style="max-width:720px"><thead><tr><th>Fine-tuning seed</th><th>B score</th><th>C score</th><th>C − B</th><th>B successes</th><th>C successes</th></tr></thead><tbody><tr><td class="num">0</td><td class="num">0.714</td><td class="num">0.686</td><td class="num">-0.027</td><td class="num">2/30</td><td class="num">4/30</td></tr><tr><td class="num">1</td><td class="num">0.715</td><td class="num">0.670</td><td class="num">-0.045</td><td class="num">1/30</td><td class="num">4/30</td></tr><tr><td class="num">2</td><td class="num">0.721</td><td class="num">0.661</td><td class="num">-0.059</td><td class="num">6/30</td><td class="num">3/30</td></tr></tbody></table></div>
+<p>Repeating the fine-tuning with seeds 1 and 2 (they change the minibatch order and noise, but B and C still share them) gives C − B values of -0.045, -0.059. The average over the three seeds is -0.044. B is very stable across seeds (0.714 to 0.721), and C varies a bit more (0.661 to 0.686). All six fine-tuned runs ended slightly below A (0.731).</p>
+<figure class="figure print-only tall"><img alt="Film strips of A, B, C on the layouts where C gained most and lost most against B" src="assets/p3_rollouts.png"/><figcaption><strong>Figure 12.</strong> A, B and C on the test layout where C gained the most against B (layout 1005) and where it lost the most (layout 1028).</figcaption></figure>
+<div class="gif-row three screen-only"><figure><img alt="A, layout 1005: R_e = 0.23" src="assets/p3_C_gain_A_seed1005.gif"/><figcaption>A, layout 1005: R_e = 0.23</figcaption></figure><figure><img alt="B, layout 1005: R_e = 0.49" src="assets/p3_C_gain_B_seed1005.gif"/><figcaption>B, layout 1005: R_e = 0.49</figcaption></figure><figure><img alt="C, layout 1005: R_e = 1.00" src="assets/p3_C_gain_C_seed1005.gif"/><figcaption>C, layout 1005: R_e = 1.00</figcaption></figure></div><div class="gif-row three screen-only"><figure><img alt="A, layout 1028: R_e = 0.00" src="assets/p3_C_loss_A_seed1028.gif"/><figcaption>A, layout 1028: R_e = 0.00</figcaption></figure><figure><img alt="B, layout 1028: R_e = 0.94" src="assets/p3_C_loss_B_seed1028.gif"/><figcaption>B, layout 1028: R_e = 0.94</figcaption></figure><figure><img alt="C, layout 1028: R_e = 0.00" src="assets/p3_C_loss_C_seed1028.gif"/><figcaption>C, layout 1028: R_e = 0.00</figcaption></figure></div>
+<p><strong>Changed behavior and regressions.</strong> On layout 1005 (C's biggest gain), all three first push the T up toward the target. A pushes it past the target and loses it (R_e = 0.23). B keeps shoving it around and only gets it near the target at the end (0.49). C turns it straight onto the target and succeeds at about step 216 (1.00). On layout 1028 (C's biggest loss), all three first push the T up and to the right, away from the target. B then brings it back down onto the target (0.94), while A and C never get it back (0.00 and 0.00). So I don't see a new strategy in C. Small differences between the networks change when the T gets turned around, and the 300-step limit then decides the score. That fits Figure 11(b): the per-layout changes are big jumps in both directions, not a steady shift.</p>
+<p><strong>Does the evidence support the hypothesis?</strong> No. C − B was negative for all three fine-tuning seeds (-0.027, -0.045, -0.059; average -0.044), so if anything reward weighting hurt slightly. The seed-0 interval (-0.131 to +0.067) is wide and includes zero, though, so the honest reading is "no detectable benefit", not "proven harmful". Fine-tuning itself did not help either: B − A was -0.018 and C − A -0.045, and both intervals include zero. On the validation layouts the three were also close (A 0.762, B 0.771, C 0.746). Over the three seeds C succeeded in 11 of 90 test episodes and B in 9, too few to mean much.</p>
+<p><strong>Why episode scores and starting layouts can mislead.</strong> (1) The score belongs to the whole episode, so a bad push inside a good game still gets a high weight. (2) Figure 8(b) shows that the same layout can score 0.00 or 0.89 depending only on the policy's noise, so a high score partly reflects luck. (3) Some layouts are just easier, and two noise seeds per layout only partly average that out. (4) With β = 2 and the cap, the weights only range from 0.25 to 1.26, and 62% of chunks share the top weight, so the signal was weak to begin with. (5) 300 updates at a small learning rate is a small change, and with 30 test layouts an effect of a few hundredths is hard to detect. (6) The collected games come from policy A itself, so fine-tuning on them mostly re-teaches A what it already does, mistakes included.</p>
+<div class="note"><strong>How this relates to PPO and GRPO.</strong> Like PPO and GRPO, this uses feedback from the policy's own behavior to give better behavior more influence. But it is much simpler: there is no critic (unlike PPO), no comparison of rewards within a group of samples (unlike GRPO), and no probability-ratio objective or ratio clipping. It is just the ordinary flow-matching regression loss with a positive weight per chunk. The cap limits how much one chunk can count; it is not PPO-style clipping.</div></section>
+
+<section id="conclusion"><h2>6. Conclusion</h2>
+<p>Both policies learned to push the T toward the target from 165 demonstrations, using small MLPs that trained on a laptop CPU in under a minute each. The flow-matching policy scored higher than the MSE policy on the same 30 test layouts (0.731 vs 0.459) and failed completely much less often. The MSE policy's typical failure, getting stuck and no longer moving the T (12 of 30 test episodes), fits the "averaging between valid options" problem combined with a deterministic policy. Both policies rarely reached the strict 95% success threshold, though the flow policy often got the T 85–95% of the way there. Low imitation loss did not predict rollout quality, so checkpoints had to be chosen with simulator rollouts. In Part 3, neither fine-tuning on the policy's own games nor reward weighting improved it: C came out slightly below B for all three fine-tuning seeds, within noise. I think the main reasons are that most chunks hit the weight cap, that each chunk gets credit for its whole episode, and that the fine-tuning data came from the policy itself.</p>
+<div class="note warning"><strong>Limitations.</strong> Parts 1 and 2 each use one training seed, and Part 3 uses one collection dataset with three fine-tuning seeds. The test set has 30 layouts, and the flow results also depend on the policy's noise seed. Success counts are small (0–4 out of 30), so success-rate differences are not reliable. Timings come from one machine and vary between runs. The Part 3 weight strength was not tuned; I used β = 2 and the cap of 5 as given.</div>
+<p class="footnotes">AI use: I used Claude Opus 5.5 (Anthropic) while working on this project.</p>
+<div class="references"><h3>References</h3>
+<p>UC Berkeley CS 185/285, Spring 2026, <a href="https://github.com/berkeleydeeprlcourse/homework_spring2026/tree/main/hw1">Assignment 1: Imitation Learning</a> (starter code, dataset loader and simulator setup).</p>
+<p>Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le. <a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling</a>. ICLR 2023.</p>
+<p>C. Chi et al. <a href="https://arxiv.org/abs/2303.04137">Diffusion Policy: Visuomotor Policy Learning via Action Diffusion</a>. RSS 2023. (Source of the PushT task and demonstrations.)</p>
+<p>J. Fan, S. Shen, C. Cheng, Y. Chen, C. Liang, G. Liu. <a href="https://arxiv.org/abs/2502.06061">Online Reward-Weighted Fine-Tuning of Flow Matching with Wasserstein Regularization</a>. ICLR 2025 (Sec. 4.2 motivates the weighted loss).</p>
+<p>The code notebooks are submitted privately with the course assignment; this public page contains only the report, figures and animations.</p></div></section>
+</main></body></html>
